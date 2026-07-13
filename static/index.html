@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeLens AI - Intelligent Code Understanding and Learning Assistant</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide/dist/umd/lucide.min.js"></script>
+    
+    <!-- Mermaid Flowcharts -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    
+    <!-- Monaco Editor Loader -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.min.js"></script>
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="/static/styles.css?v=1.0.2">
+</head>
+<body>
+    <!-- App Container -->
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <i data-lucide="binary" class="logo-icon"></i>
+                <div class="logo-text">
+                    <h1>CodeLens <span class="gradient-text">AI</span></h1>
+                    <p class="subtitle">Intelligent Code Understanding & Learning Assistant</p>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <!-- User Level Selector -->
+                <div class="control-group">
+                    <label for="user-level"><i data-lucide="graduation-cap"></i> Experience Level:</label>
+                    <select id="user-level" class="styled-select">
+                        <option value="beginner" selected>Beginner (Analogy & Basic Concepts)</option>
+                        <option value="intermediate">Intermediate (Implementation & Control Flow)</option>
+                        <option value="expert">Expert (Design Patterns & Performance)</option>
+                    </select>
+                </div>
+                
+                <!-- Voice Toggle -->
+                <div class="control-group">
+                    <button id="tts-toggle" class="icon-button" title="Toggle Voice Explanations">
+                        <i data-lucide="volume-2" id="tts-icon"></i>
+                    </button>
+                    <button id="stt-toggle" class="icon-button" title="Ask question with Voice Command">
+                        <i data-lucide="mic" id="stt-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Split Screen -->
+        <main class="app-main">
+            <!-- Left Panel: Code Workspace -->
+            <section class="workspace-panel">
+                <div class="panel-card editor-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <i data-lucide="code-2"></i>
+                            <h2>Editor</h2>
+                        </div>
+                        <div class="editor-actions">
+                            <!-- Language Selection -->
+                            <select id="editor-lang" class="styled-select min-select">
+                                <option value="python">Python</option>
+                                <option value="javascript">JavaScript</option>
+                                <option value="cpp">C++</option>
+                                <option value="java">Java</option>
+                            </select>
+                            
+                            <!-- File Upload -->
+                            <label for="file-upload" class="icon-button" title="Upload File">
+                                <i data-lucide="upload-cloud"></i>
+                                <input type="file" id="file-upload" style="display: none;">
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Code Editor Box -->
+                    <div class="editor-container-wrapper">
+                        <div id="editor-container"></div>
+                        
+                        <!-- Comparison Editor (Hidden by default, shown for side-by-side) -->
+                        <div id="compare-container-wrapper" class="hidden">
+                            <div class="compare-header">
+                                <span>Version A (Original)</span>
+                                <span>Version B (Comparison)</span>
+                            </div>
+                            <div class="compare-editors">
+                                <div id="editor-compare-a" class="compare-editor-pane"></div>
+                                <div id="editor-compare-b" class="compare-editor-pane"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="action-bar">
+                        <button id="btn-analyze" class="btn btn-primary">
+                            <i data-lucide="sparkles"></i> Analyze Code
+                        </button>
+                        <button id="btn-compare-mode" class="btn btn-secondary">
+                            <i data-lucide="git-compare"></i> Compare Code
+                        </button>
+                        
+                        <!-- Doc Generator Dropdown -->
+                        <div class="dropdown-wrapper">
+                            <button id="btn-docs" class="btn btn-secondary">
+                                <i data-lucide="file-text"></i> Generate Docs <i data-lucide="chevron-down" class="chevron"></i>
+                            </button>
+                            <div id="docs-dropdown" class="dropdown-content hidden">
+                                <button data-doc-type="readme"><i data-lucide="book-open"></i> README.md</button>
+                                <button data-doc-type="function"><i data-lucide="hash"></i> Function Docs</button>
+                                <button data-doc-type="api"><i data-lucide="server"></i> API Docs</button>
+                                <button data-doc-type="comments"><i data-lucide="message-square"></i> Inline Comments</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: AI Dashboard -->
+            <section class="dashboard-panel">
+                <div class="panel-card tabs-card">
+                    <!-- Tab Headers -->
+                    <div class="card-tabs">
+                        <button class="tab-btn active" data-tab="tab-explain">
+                            <i data-lucide="lightbulb"></i> Explain
+                        </button>
+                        <button class="tab-btn" data-tab="tab-visualize">
+                            <i data-lucide="play-circle"></i> Visualizer
+                        </button>
+                        <button class="tab-btn" data-tab="tab-bugs">
+                            <i data-lucide="shield-alert"></i> Bugs & Optimize
+                        </button>
+                        <button class="tab-btn" data-tab="tab-graph">
+                            <i data-lucide="network"></i> Graph & Flow
+                        </button>
+                        <button class="tab-btn" data-tab="tab-mentor">
+                            <i data-lucide="user-check"></i> AI Mentor
+                        </button>
+                        <button class="tab-btn" data-tab="tab-roadmap">
+                            <i data-lucide="compass"></i> Roadmap
+                        </button>
+                    </div>
+
+                    <!-- Tab Contents -->
+                    <div class="card-content-wrapper">
+                        
+                        <!-- Tab: Explain -->
+                        <div id="tab-explain" class="tab-content active">
+                            <div class="explain-container">
+                                <!-- Level explanations -->
+                                <div class="explanation-section card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="graduation-cap" class="icon-accent"></i>
+                                        <h3>Level-Tailored Explanation</h3>
+                                    </div>
+                                    <p id="explain-level-text" class="explanation-body text-highlight">
+                                        Select your experience level and click "Analyze Code" to generate custom mentoring explanations.
+                                    </p>
+                                </div>
+                                
+                                <!-- Analogous Code Story -->
+                                <div class="explanation-section card-sub-section story-section">
+                                    <div class="section-title">
+                                        <i data-lucide="book-open" class="icon-story"></i>
+                                        <h3>AI Code Story (Metaphor)</h3>
+                                    </div>
+                                    <p id="explain-story-text" class="explanation-body story-body">
+                                        Your code's story will appear here, turning variables, loops, and conditions into real-world characters and operations.
+                                    </p>
+                                </div>
+
+                                <!-- Line-by-line Breakdown -->
+                                <div class="explanation-section card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="align-left" class="icon-accent"></i>
+                                        <h3>Line-by-Line Breakdown</h3>
+                                    </div>
+                                    <div id="explain-line-list" class="line-list-container">
+                                        <p class="explanation-body empty-placeholder">No analysis loaded yet.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab: Interactive Visualizer -->
+                        <div id="tab-visualize" class="tab-content">
+                            <div class="visualizer-container">
+                                <div class="visualizer-header">
+                                    <div class="playback-controls">
+                                        <button id="vis-prev" class="btn btn-secondary btn-icon-only" title="Previous Step">
+                                            <i data-lucide="skip-back"></i>
+                                        </button>
+                                        <button id="vis-play" class="btn btn-primary btn-icon-only" title="Play Simulation">
+                                            <i data-lucide="play" id="vis-play-icon"></i>
+                                        </button>
+                                        <button id="vis-next" class="btn btn-secondary btn-icon-only" title="Next Step">
+                                            <i data-lucide="skip-forward"></i>
+                                        </button>
+                                        <span id="vis-step-counter" class="step-counter">Step 0 / 0</span>
+                                    </div>
+                                    <input type="range" id="vis-slider" class="styled-slider" min="0" max="0" value="0">
+                                </div>
+
+                                <div class="visualizer-dashboard">
+                                    <!-- Step Explanation -->
+                                    <div class="visualizer-card step-explanation-card">
+                                        <h4>Current Step Action</h4>
+                                        <p id="vis-step-desc">Start simulation to see code execute line-by-line.</p>
+                                    </div>
+
+                                    <!-- Variables and Stack -->
+                                    <div class="visualizer-split">
+                                        <!-- Active Variables -->
+                                        <div class="visualizer-card">
+                                            <h4><i data-lucide="box"></i> Variables State</h4>
+                                            <div id="vis-variables-container" class="state-container">
+                                                <table class="variables-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Variable</th>
+                                                            <th>Value</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="vis-variables-body">
+                                                        <tr>
+                                                            <td colspan="2" class="empty-state">No active variables</td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <!-- Call Stack -->
+                                        <div class="visualizer-card">
+                                            <h4><i data-lucide="layers"></i> Call Stack</h4>
+                                            <div id="vis-stack-container" class="state-container">
+                                                <ul id="vis-stack-list" class="stack-list">
+                                                    <li class="empty-state">Empty stack</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Memory Reference Map -->
+                                    <div class="visualizer-card memory-card">
+                                        <h4><i data-lucide="cpu"></i> Simulated Memory Layout</h4>
+                                        <div id="vis-memory-container" class="memory-container">
+                                            <div class="empty-state">No memory mappings</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab: Bugs & Optimization -->
+                        <div id="tab-bugs" class="tab-content">
+                            <div class="bugs-container">
+                                <!-- Bug prediction -->
+                                <div class="bugs-section card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="shield-alert" class="icon-danger"></i>
+                                        <h3>Bug & Vulnerability Prediction</h3>
+                                    </div>
+                                    <div id="bugs-list" class="bugs-list-container">
+                                        <div class="bug-item-success">
+                                            <i data-lucide="check-circle-2"></i>
+                                            <span>No potential issues identified yet. Click "Analyze Code" to scan.</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Code complexity -->
+                                <div class="bugs-section card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="activity" class="icon-accent"></i>
+                                        <h3>Algorithmic Complexity</h3>
+                                    </div>
+                                    <div class="complexity-metrics">
+                                        <div class="metric-card">
+                                            <span class="metric-label">Time Complexity</span>
+                                            <span id="complexity-time" class="metric-value">--</span>
+                                        </div>
+                                        <div class="metric-card">
+                                            <span class="metric-label">Space Complexity</span>
+                                            <span id="complexity-space" class="metric-value">--</span>
+                                        </div>
+                                    </div>
+                                    <p id="complexity-desc" class="explanation-body">
+                                        Complexity explanation will show the efficiency analysis of your algorithms.
+                                    </p>
+                                </div>
+
+                                <!-- Optimization suggestion & Compare -->
+                                <div class="bugs-section card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="zap" class="icon-warning"></i>
+                                        <h3>Optimization Suggestions</h3>
+                                    </div>
+                                    <div class="optimization-card">
+                                        <p id="optimization-desc" class="explanation-body mb-4">
+                                            Optimize loops, memory references, and statements. Original vs. optimized code comparison will show here.
+                                        </p>
+                                        
+                                        <!-- Compare Original vs Optimized (Markdown display) -->
+                                        <div id="optimized-code-box" class="hidden">
+                                            <div class="box-header">
+                                                <span>AI Recommended Optimized Code:</span>
+                                                <button id="btn-apply-optimization" class="btn btn-secondary btn-small">
+                                                    <i data-lucide="copy-check"></i> Load in Editor
+                                                </button>
+                                            </div>
+                                            <pre id="optimized-code-content" class="code-block"></pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab: Graph & Flow -->
+                        <div id="tab-graph" class="tab-content">
+                            <div class="graph-flow-container">
+                                <!-- Knowledge Graph -->
+                                <div class="graph-section card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="network" class="icon-accent"></i>
+                                        <h3>Code Knowledge Graph</h3>
+                                    </div>
+                                    <p class="section-subtitle">Visual relationships between classes, functions, and variables.</p>
+                                    <div id="knowledge-graph-container" class="graph-canvas">
+                                        <!-- Graph canvas layout containing nodes and lines -->
+                                        <div class="empty-state">No graph nodes generated. Try Python code for best local AST parsing.</div>
+                                    </div>
+                                </div>
+
+                                <!-- Flowchart -->
+                                <div class="flowchart-section card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="git-fork" class="icon-accent"></i>
+                                        <h3>Control Flowchart</h3>
+                                    </div>
+                                    <div class="flowchart-canvas">
+                                        <div id="mermaid-flowchart" class="mermaid-rendered">
+                                            <!-- Rendered mermaid code will go here -->
+                                            <div class="empty-state">Mermaid flowchart will render here upon successful analysis.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab: Mentor Chat -->
+                        <div id="tab-mentor" class="tab-content">
+                            <div class="mentor-chat-container">
+                                <div class="chat-history" id="chat-history-box">
+                                    <!-- Welcome message -->
+                                    <div class="chat-bubble model-bubble">
+                                        <div class="bubble-avatar"><i data-lucide="bot"></i></div>
+                                        <div class="bubble-content">
+                                            <p>Hello! I am your AI coding mentor. Paste some code, run "Analyze Code", and you can ask me anything about how it works, how to resolve errors, or how to improve it!</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Suggestions Chips -->
+                                <div class="chat-chips" id="chat-chips-container">
+                                    <button class="chip-btn" data-query="Explain how parameters are passed here.">Explain Parameters</button>
+                                    <button class="chip-btn" data-query="Are there any edge cases this code fails to handle?">Check Edge Cases</button>
+                                    <button class="chip-btn" data-query="Suggest a dry-run test case for this code.">Test Case Suggestion</button>
+                                    <button class="chip-btn" data-query="How can I rewrite this to be recursive?">Make it Recursive</button>
+                                </div>
+
+                                <!-- Input Box -->
+                                <div class="chat-input-bar">
+                                    <input type="text" id="chat-input-text" placeholder="Ask your mentor a question..." autocomplete="off">
+                                    <button id="chat-mic-btn" class="icon-button mr-2" title="Voice Search">
+                                        <i data-lucide="mic"></i>
+                                    </button>
+                                    <button id="chat-send-btn" class="btn btn-primary btn-icon-only">
+                                        <i data-lucide="send"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab: Roadmap -->
+                        <div id="tab-roadmap" class="tab-content">
+                            <div class="roadmap-container">
+                                <div class="roadmap-header card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="award" class="icon-accent"></i>
+                                        <h3>Skills Assessment</h3>
+                                    </div>
+                                    <div class="level-indicator-box">
+                                        <span>Estimated Coding Level:</span>
+                                        <span id="roadmap-level-tag" class="level-tag badge-info">Unassessed</span>
+                                    </div>
+                                    <p id="roadmap-assessment-text" class="explanation-body">
+                                        Submit code for analysis. CodeLens AI will evaluate your formatting, algorithmic logic, safety practices, and provide suggestions.
+                                    </p>
+                                </div>
+
+                                <div class="roadmap-path card-sub-section">
+                                    <div class="section-title">
+                                        <i data-lucide="compass" class="icon-accent"></i>
+                                        <h3>Personalized Learning Roadmap</h3>
+                                    </div>
+                                    <p class="section-subtitle">Recommended concepts you should learn next to level up:</p>
+                                    <div id="roadmap-steps" class="roadmap-list">
+                                        <div class="empty-state">Learning roadmap steps will be generated from your code analysis.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- Comparison Result Pane (Hidden by Default) -->
+        <section id="compare-results-panel" class="hidden">
+            <div class="panel-card mt-6">
+                <div class="card-header border-b">
+                    <div class="header-title">
+                        <i data-lucide="git-compare"></i>
+                        <h2>Code Comparison Report</h2>
+                    </div>
+                    <button id="btn-close-compare" class="btn btn-secondary btn-small">Close Comparison</button>
+                </div>
+                <div class="compare-report-grid">
+                    <div class="report-box card-sub-section">
+                        <h3>Logical Differences</h3>
+                        <p id="comp-differences" class="explanation-body">No differences evaluated.</p>
+                    </div>
+                    <div class="report-box card-sub-section highlight-box">
+                        <h3>Verdict: <span id="comp-verdict" class="badge-success">Draw</span></h3>
+                        <p id="comp-verdict-details" class="explanation-body">Evaluation details will print here.</p>
+                    </div>
+                    <div class="report-box card-sub-section">
+                        <h3>Complexity Comparison</h3>
+                        <div class="complexity-comparison-flex">
+                            <div>
+                                <span class="label">Version A:</span>
+                                <span id="comp-complexity-a" class="val">--</span>
+                            </div>
+                            <div>
+                                <span class="label">Version B:</span>
+                                <span id="comp-complexity-b" class="val">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="report-box card-sub-section">
+                        <h3>Improvement Suggestions</h3>
+                        <p id="comp-suggestions" class="explanation-body">Suggestions detail.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Documentation Modal (Hidden by Default) -->
+        <div id="docs-modal" class="modal-overlay hidden">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 id="docs-modal-title">Generated Documentation</h3>
+                    <button id="btn-close-docs" class="icon-button"><i data-lucide="x"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="docs-controls">
+                        <button id="btn-copy-docs" class="btn btn-secondary btn-small"><i data-lucide="copy"></i> Copy Content</button>
+                    </div>
+                    <div class="docs-markdown-view" id="docs-content">
+                        <!-- Markdown text rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    
+    <!-- CodeLens Custom JS SPA Entrypoint -->
+    <script src="/static/app.js?v=1.0.2"></script>
+</body>
+</html>
